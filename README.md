@@ -1,26 +1,45 @@
 # GON vs. NGON: Cross-attention fusion training
 
-Source code extract accompanying the study *Integrating RNFL and Fundus Photographs for Differentiation of Glaucomatous and Non-Glaucomatous Optic Neuropathy Using Deep Learning*.
+Source code accompanying the study *Integrating RNFL and Fundus Photographs for Differentiation of Glaucomatous and Non-Glaucomatous Optic Neuropathy Using Deep Learning*.
 
-## Scope and status
+## Overview
 
-This draft contains the cross-attention training script extracted from the original HTML-exported training notebook. It is not a complete reproduction package. No clinical data, patient identifiers, images, individual predictions, trained weights, or notebook outputs are distributed. Before public release, obtain authorization from the relevant rights holders and verify the licensing and author metadata.
+This repository contains the implementation and training code for a cross-attention fusion model integrating red-free retinal nerve fiber layer (RNFL) and fundus photographs to differentiate glaucomatous optic neuropathy (GON) from non-glaucomatous optic neuropathy (NGON).
 
-The original architecture, channel conversion, modality-specific transforms, auxiliary loss weights, weighted sampling, class-weighted cross-entropy (label smoothing 0.1), Adam optimizer, and early stopping on fusion validation loss are retained. The internal data path and GPU selection are configurable. Sample image visualization (which also consumed random draws from the training loader), aggregate plots and notebook metadata are omitted. Removing the sample visualization may change the stochastic training trajectory. The original code sets random_state=777 for the inner split but does not establish a global deterministic training seed; identical weights or metrics are not guaranteed.
+The implementation includes modality-specific backbone networks (DenseNet121 and ResNet34), cross-attention fusion, auxiliary classifiers, histogram matching, weighted sampling, and patient-level cross-validation using predefined fold assignments.
 
-The script uses the predefined `Fold` column rather than creating patient-level folds. The inner development split follows the original `PID_IDX`-based split. Verify the meaning of `PID_IDX` and patient independence of the original folds against the approved local metadata; this script does not independently validate those properties. Held-out fold evaluation is not performed by this training script.
+The original model architecture, modality-specific transforms, auxiliary loss weights, class-weighted cross-entropy with label smoothing, Adam optimizer, and early stopping strategy are retained.
+
+## Repository structure
+
+- `train_cross_attention.py`: Cross-attention fusion model implementation and training pipeline.
+- `histogram_matching.py`: Histogram matching and color adjustment.
+- `requirements.txt`: Required Python packages and dependencies.
 
 ## Dependencies
 
-The original `histogram_matching.py`, defining `color_adjustment(image, target_mean=...)`, is required and must be supplied separately after review. It was not present in the supplied HTML. Do not substitute a different color-adjustment algorithm if exact study reproduction is intended.
+Python 3.10 and a PyTorch build compatible with the local CPU/CUDA environment are recommended.
 
-`requirements.txt` lists the manuscript-reported versions for available core dependencies and unpinned dependencies where the exact version is unknown. Python 3.10 and a PyTorch build appropriate for the local CPU/CUDA environment are recommended. The script has been syntax-checked, but has not been run on study data.
+Install the required dependencies using:
+
+```bash
+pip install -r requirements.txt
+```
 
 ## Local input format
 
-Use a CSV with columns `PID_IDX`, `Target`, `Issue`, `Fold`. Target 1 = GON; Target 2 = NGON; Issue 0 = usable; Fold = 0–4. The original training code maps these to class labels 0 and 1 and uses a paired filename pattern such as `0001_1.png` (illustrative, not a real patient identifier).
+The training script requires a CSV file containing the following columns:
 
-The local preprocessed image directory must follow the original structure:
+| Column | Description |
+|---|---|
+| PID_IDX | Image-pair identifier |
+| Target | 1 = GON, 2 = NGON |
+| Issue | 0 = usable |
+| Fold | Predefined cross-validation fold (0–4) |
+
+The training script maps the target values to class labels 0 and 1.
+
+The local preprocessed image directory should follow the structure below:
 
 ```text
 <local_data_root>/
@@ -28,18 +47,26 @@ The local preprocessed image directory must follow the original structure:
   optic_disc/Fd photo/png/
 ```
 
-Both modalities must be preprocessed exactly as in the study. The clinical data and fold CSV are not included in this repository.
+Both imaging modalities must be preprocessed according to the procedures described in the manuscript.
 
 ## Usage
 
-After adding the reviewed original histogram-matching module, installing dependencies and supplying approved local data:
+After installing the required dependencies and preparing the local input data, run:
 
 ```bash
 python train_cross_attention.py --data-dir /path/to/local_data --csv-path /path/to/folds.csv --output-dir outputs --device auto
 ```
 
-Use a new output directory. Checkpoints are written locally and must not be uploaded without approval.
+Model checkpoints are saved in the specified output directory.
 
-## Remaining components for a complete study archive
+## Reproducibility
 
-Add the reviewed original histogram-matching module, image preprocessing, other model training and inference code, feature-concatenation comparison, held-out/external ensemble inference, statistical analysis, and interpretation code as applicable. Document the final environment and data access restrictions. Do not describe this training-only extract as the complete analysis pipeline.
+The training script uses predefined fold assignments and an inner development split based on `PID_IDX`. Users must ensure patient-level independence when preparing their own datasets.
+
+Sample image visualizations and notebook outputs have been omitted from the public implementation. These modifications may affect the stochastic training trajectory. Identical model weights and performance metrics are therefore not guaranteed.
+
+## Data availability and limitations
+
+Clinical data, patient identifiers, medical images, individual predictions, and trained model weights are not distributed through this repository.
+
+This repository provides the cross-attention model implementation, training code, and histogram-matching module. It does not include the complete image preprocessing, external evaluation, or statistical analysis pipeline.
